@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Python Logic Coach</title>
+<style>
+:root{
+  --bg:#0b0f17; --panel:#121826; --panel2:#171f30; --line:#242f47;
+  --text:#e6ebf5; --muted:#8b97b1; --accent:#5eead4; --accent2:#818cf8;
+  --good:#4ade80; --warn:#fbbf24; --bad:#f87171;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+*{box-sizing:border-box;margin:0}
+body{
+  background:radial-gradient(900px 500px at 85% -10%,rgba(129,140,248,.14),transparent),
+             radial-gradient(700px 400px at 0% 0%,rgba(94,234,212,.09),transparent),var(--bg);
+  color:var(--text);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  min-height:100vh;padding:28px 18px 60px;
+}
+.wrap{max-width:900px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:22px}
+h1{font-size:1.5rem;letter-spacing:-.02em}
+h1 span{color:var(--accent);font-family:var(--mono)}
+.sub{color:var(--muted);font-size:.9rem}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.metric{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
+.metric .label{color:var(--muted);font-size:.78rem;text-transform:uppercase;letter-spacing:.08em}
+.metric .value{font-size:2rem;font-weight:700;font-family:var(--mono);margin-top:2px}
+.metric:nth-child(1) .value{color:var(--warn)}
+.metric:nth-child(2) .value{color:var(--accent)}
+.metric:nth-child(3) .value{color:var(--accent2)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin-bottom:20px}
+.card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.tag{font:600 .72rem var(--mono);color:var(--accent);background:rgba(94,234,212,.1);border:1px solid rgba(94,234,212,.3);padding:3px 10px;border-radius:99px;text-transform:uppercase;letter-spacing:.06em}
+h2{font-size:1.25rem;margin-bottom:6px}
+.card p{color:#c3cce0}
+.tasks{margin:12px 0 0 20px;color:#c3cce0}
+.tasks li{margin:3px 0}
+label.lbl{display:block;font-weight:600;margin-bottom:8px}
+textarea{
+  width:100%;min-height:200px;resize:vertical;background:#0c111c;color:var(--text);
+  border:1px solid var(--line);border-radius:12px;padding:14px;font:15px/1.6 var(--mono);outline:none;
+}
+textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(94,234,212,.12)}
+.row{display:flex;gap:12px;flex-wrap:wrap;margin-top:14px;align-items:center}
+button{font:600 .95rem inherit;font-family:inherit;cursor:pointer;border-radius:10px;padding:11px 20px;border:1px solid var(--line);background:var(--panel2);color:var(--text);transition:.15s}
+button:hover:not(:disabled){transform:translateY(-1px);border-color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#07101a;border:none}
+.success{background:rgba(74,222,128,.12);border-color:rgba(74,222,128,.5);color:var(--good)}
+.ghost{background:transparent;color:var(--muted);font-size:.85rem;padding:8px 14px}
+.counter{margin-left:auto;color:var(--muted);font:.8rem var(--mono)}
+#feedback{display:none}
+.score{display:flex;align-items:center;gap:14px;margin:6px 0 14px}
+.bar{flex:1;height:10px;background:#0c111c;border-radius:99px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .8s ease}
+.score b{font:700 1.3rem var(--mono)}
+.tutor{background:var(--panel2);border-left:3px solid var(--accent);padding:12px 16px;border-radius:8px;margin-bottom:16px;color:#d5dcee}
+h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin:18px 0 8px}
+.item{display:flex;gap:10px;padding:8px 12px;border-radius:8px;background:#0e1422;border:1px solid var(--line);margin-bottom:6px;font-size:.93rem}
+.item .ic{font-family:var(--mono);font-weight:700}
+.ok .ic{color:var(--good)} .miss .ic{color:var(--warn)}
+.edge{border-left:3px solid var(--bad)}
+.edge b{color:#fecaca}
+.codebox{position:relative}
+pre{background:#080c14;border:1px solid var(--line);border-radius:12px;padding:16px;overflow-x:auto;font:13.5px/1.65 var(--mono);color:#d6deeb}
+.k{color:#c792ea}.s{color:#c3e88d}.c{color:#637799;font-style:italic}.n{color:#f78c6c}.f{color:#82aaff}
+.copy{position:absolute;top:8px;right:8px;padding:5px 12px;font-size:.78rem}
+.fade{animation:fade .5s ease}
+@keyframes fade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+footer{text-align:center;color:var(--muted);font-size:.8rem;margin-top:30px}
+@media(max-width:560px){.metrics{grid-template-columns:1fr 1fr}.metric:nth-child(3){grid-column:span 2}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1><span>&gt;_</span> Python Logic Coach</h1>
+      <div class="sub">Think in plain English first. Code second.</div>
+    </div>
+    <button class="ghost" id="resetBtn">Reset my data</button>
+  </header>
+
+  <section class="metrics">
+    <div class="metric"><div class="label">🔥 Streak (days)</div><div class="value" id="mStreak">0</div></div>
+    <div class="metric"><div class="label">Drills Completed</div><div class="value" id="mDone">0</div></div>
+    <div class="metric"><div class="label">Best Streak</div><div class="value" id="mBest">0</div></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head">
+      <span class="tag" id="dTag">Daily Drill</span>
+      <button class="ghost" id="newBtn">↻ New drill</button>
+    </div>
+    <h2 id="dTitle"></h2>
+    <p id="dText"></p>
+    <ul class="tasks" id="dTasks"></ul>
+  </section>
+
+  <section class="card">
+    <label class="lbl" for="plan">Your Plain English Logic Plan</label>
+    <textarea id="plan" placeholder="Write the steps in your own words. Example:&#10;1. Start with an empty list.&#10;2. When an item is added, check if ...&#10;3. Use a loop to ...&#10;4. What if the list is empty? Then ..."></textarea>
+    <div class="row">
+      <button class="primary" id="evalBtn">Evaluate My Logic</button>
+      <button class="success" id="doneBtn">✓ Mark as Completed</button>
+      <span class="counter" id="wc">0 words</span>
+    </div>
+  </section>
+
+  <section class="card fade" id="feedback">
+    <div class="card-head"><span class="tag">AI Tutor Feedback</span></div>
+    <div class="score"><div class="bar"><i id="bar"></i></div><b id="scoreTxt">0%</b></div>
+    <div class="tutor" id="tutorMsg"></div>
+    <h3>Logic checklist</h3><div id="checks"></div>
+    <h3>Edge cases to think about</h3><div id="edges"></div>
+    <h3>A clean Python solution</h3>
+    <div class="codebox"><button class="copy" id="copyBtn">Copy</button><pre><code id="code"></code></pre></div>
+  </section>
+
+  <footer>Progress is saved in your browser only (localStorage). Feedback is simulated, no AI service is used.</footer>
+</div>
+
+<script>
+const DRILLS = [
+{
+  title:"Grocery List Manager", tag:"Lists & Loops",
+  text:"You're building a tiny app for a shopping trip. Each item has a name and a price.",
+  tasks:["Add items to the list","Don't allow duplicate items","Calculate the total cost","Print each item neatly"],
+  checks:[
+    {label:"Starts with an empty list/dictionary", w:["empty","start with","create a list","dictionary","list of","new list"], tip:"Say what data structure holds the items before anything else."},
+    {label:"Checks for duplicates before adding", w:["duplicate","already","exists","in the list","twice","same item"], tip:"Add an 'if item already exists' decision before adding."},
+    {label:"Loops through items to total the price", w:["loop","for each","each item","go through","iterate","repeat","add up","sum"], tip:"Use a loop (or sum) to walk over every item and add its price."},
+    {label:"Handles output / printing", w:["print","show","display","output"], tip:"Describe what the user should see at the end."}
+  ],
+  edges:[["Empty list","Total should be 0, not an error."],["Negative or zero price","Should the program accept it?"],["Same item, different capitalization","'Milk' and 'milk' are probably the same item."]],
+  code:`# Grocery list: item name -> price
+groceries = {}
+
+def add_item(name, price):
+    name = name.strip().lower()
+    if price <= 0:
+        print("Price must be positive.")
+    elif name in groceries:
+        print(f"{name} is already on the list.")
+    else:
+        groceries[name] = price
+
+def total_cost():
+    return sum(groceries.values())  # 0 if the list is empty
+
+add_item("Milk", 1.99)
+add_item("bread", 2.50)
+add_item("milk", 1.99)  # duplicate, rejected
+
+for name, price in groceries.items():
+    print(f"{name:<10} \${price:.2f}")
+print(f"Total: \${total_cost():.2f}")`
+},
+{
+  title:"Parking Lot Tracker", tag:"State & Conditions",
+  text:"A small parking lot has 5 spaces. Cars arrive and leave throughout the day.",
+  tasks:["Let a car enter only if there's space","Let a car leave","Show how many spaces are free","Print a message when the lot is full"],
+  checks:[
+    {label:"Defines a capacity / maximum", w:["capacity","maximum","max","limit","5 spaces","five"], tip:"Store the lot size in one named value."},
+    {label:"Tracks how many cars are inside", w:["count","track","keep track","number of cars","variable","counter","parked"], tip:"You need a variable that changes as cars come and go."},
+    {label:"Checks if full before entry", w:["if","full","no space","no room","check"], tip:"Decide: if cars < capacity, allow entry, else refuse."},
+    {label:"Prevents leaving when empty", w:["empty","zero","0","nobody","no cars"], tip:"What happens if a car 'leaves' from an empty lot?"}
+  ],
+  edges:[["Leaving from an empty lot","The count must never go below 0."],["Entering a full lot","Refuse politely, don't crash or overfill."],["Many cars in a row","Does your logic still hold after 100 operations?"]],
+  code:`CAPACITY = 5
+cars_inside = 0
+
+def car_enters():
+    global cars_inside
+    if cars_inside >= CAPACITY:
+        print("Lot is full. Please wait.")
+    else:
+        cars_inside += 1
+        print(f"Welcome! {CAPACITY - cars_inside} spaces left.")
+
+def car_leaves():
+    global cars_inside
+    if cars_inside == 0:
+        print("The lot is already empty.")
+    else:
+        cars_inside -= 1
+        print("Goodbye! Drive safe.")
+
+for _ in range(6):
+    car_enters()   # the 6th car is turned away
+car_leaves()`
+},
+{
+  title:"Password Strength Checker", tag:"Conditions & Strings",
+  text:"A signup form needs to decide whether a password is acceptable.",
+  tasks:["At least 8 characters long","Contains at least one digit","Contains at least one uppercase letter","Tell the user exactly what is missing"],
+  checks:[
+    {label:"Checks the length", w:["length","long","characters","len","8"], tip:"Count the characters and compare to 8."},
+    {label:"Looks at each character", w:["loop","each character","every character","for each","letter by letter","go through","any"], tip:"Walk through the password and test every character."},
+    {label:"Tests for digit and uppercase", w:["digit","number","uppercase","capital","upper"], tip:"Python has isdigit() and isupper() for this."},
+    {label:"Reports what is missing", w:["message","tell","missing","problem","reason","feedback","list of"], tip:"Collect the problems in a list instead of stopping at the first one."}
+  ],
+  edges:[["Empty password",'"" should fail every rule, not crash.'],["Spaces only","8 spaces has length 8 but isn't a real password."],["Unicode characters","Does 'É' count as uppercase?"]],
+  code:`def check_password(pw):
+    problems = []
+    if len(pw) < 8:
+        problems.append("Must be at least 8 characters.")
+    if not any(ch.isdigit() for ch in pw):
+        problems.append("Add at least one digit.")
+    if not any(ch.isupper() for ch in pw):
+        problems.append("Add at least one uppercase letter.")
+    if pw.strip() == "":
+        problems.append("Password can't be blank.")
+    return problems
+
+for attempt in ["", "hello", "Hello1234"]:
+    issues = check_password(attempt)
+    print(repr(attempt), "OK" if not issues else issues)`
+},
+{
+  title:"Gradebook Average", tag:"Math & Branching",
+  text:"A teacher enters test scores (0-100) for a student and wants an average and a letter grade.",
+  tasks:["Compute the average score","Ignore invalid scores (below 0 or above 100)","Convert the average to A / B / C / F","Handle a student with no scores"],
+  checks:[
+    {label:"Collects scores in a list", w:["list","scores","collect","store"], tip:"Keep all scores together so you can loop over them."},
+    {label:"Validates the 0-100 range", w:["invalid","between 0","0 and 100","range","skip","ignore","valid"], tip:"Filter out impossible scores before averaging."},
+    {label:"Divides total by count", w:["average","divide","total","sum","mean","count"], tip:"average = total / number of valid scores."},
+    {label:"Maps average to a letter", w:["if","elif","90","80","70","grade","letter"], tip:"Use if / elif from highest threshold to lowest."}
+  ],
+  edges:[["No scores at all","Dividing by zero will crash. Check first."],["All scores invalid","Same trap: zero valid scores."],["Average exactly 90.0","Is the boundary inclusive?"]],
+  code:`def letter_grade(avg):
+    if avg >= 90: return "A"
+    elif avg >= 80: return "B"
+    elif avg >= 70: return "C"
+    return "F"
+
+def report(scores):
+    valid = [s for s in scores if 0 <= s <= 100]
+    if not valid:                      # avoids division by zero
+        return "No valid scores yet."
+    avg = sum(valid) / len(valid)
+    return f"Average {avg:.1f} -> {letter_grade(avg)}"
+
+print(report([95, 88, 102, -5, 76]))
+print(report([]))`
+},
+{
+  title:"Weekly Temperature Log", tag:"Loops & Comparisons",
+  text:"You recorded the daily high temperature for a week and want a quick summary.",
+  tasks:["Find the hottest and coldest day","Calculate the average temperature","Count days above 25°C"],
+  checks:[
+    {label:"Stores the readings in a list", w:["list","readings","temperatures","store","array"], tip:"Seven numbers belong in one list."},
+    {label:"Tracks highest and lowest", w:["highest","lowest","max","min","hottest","coldest","biggest","smallest","compare"], tip:"Keep a 'best so far' value and update it as you loop."},
+    {label:"Counts days over a threshold", w:["count","above","greater","over 25","more than","threshold"], tip:"Start a counter at 0 and add 1 when the condition is true."},
+    {label:"Averages the values", w:["average","mean","divide","sum","total"], tip:"Sum all values, then divide by the number of days."}
+  ],
+  edges:[["Empty list","max() and min() crash on empty input."],["All temperatures equal","Hottest and coldest are the same day."],["Negative temperatures","Don't start 'highest' at 0, it could be wrong."]],
+  code:`temps = [21, 24.5, 27, 19, 30, 26, 23]
+
+if not temps:
+    print("No data recorded.")
+else:
+    hottest = max(temps)
+    coldest = min(temps)
+    average = sum(temps) / len(temps)
+    warm_days = sum(1 for t in temps if t > 25)
+
+    print(f"Hottest: {hottest}°C on day {temps.index(hottest) + 1}")
+    print(f"Coldest: {coldest}°C on day {temps.index(coldest) + 1}")
+    print(f"Average: {average:.1f}°C")
+    print(f"Days above 25°C: {warm_days}")`
+},
+{
+  title:"Coffee Shop Loyalty Card", tag:"Counters & Modulo",
+  text:"A cafe gives every 5th coffee free. Customers buy coffees one at a time.",
+  tasks:["Count each purchase per customer","Make every 5th coffee free","Show how many more until the next free one"],
+  checks:[
+    {label:"Keeps a purchase counter", w:["count","counter","track","keep track","number of","purchases","stamps"], tip:"Each customer needs their own running total."},
+    {label:"Detects every 5th purchase", w:["5th","fifth","every 5","multiple of 5","remainder","modulo","divisible","%"], tip:"purchases % 5 == 0 spots every fifth one."},
+    {label:"Handles multiple customers", w:["dictionary","each customer","name","per customer","different customers","id"], tip:"A dictionary of name -> count keeps customers separate."},
+    {label:"Tells how many are left", w:["until","left","remaining","next free","away"], tip:"5 - (count % 5) gives coffees to go."}
+  ],
+  edges:[["A brand new customer","Not in the dictionary yet, start at 0."],["The 10th coffee","Should be free too, not just the 5th."],["Same name, different case","'Ana' vs 'ana' could split one customer in two."]],
+  code:`loyalty = {}   # customer name -> coffees bought
+
+def buy_coffee(customer):
+    customer = customer.strip().lower()
+    loyalty[customer] = loyalty.get(customer, 0) + 1
+    count = loyalty[customer]
+
+    if count % 5 == 0:
+        print(f"Coffee #{count} is FREE for {customer}!")
+    else:
+        left = 5 - (count % 5)
+        print(f"{customer}: {left} more until a free coffee.")
+
+for _ in range(6):
+    buy_coffee("Ana")
+buy_coffee("Ben")`
+}
+];
+
+const KEY = "pyLogicCoach.v1";
+const $ = id => document.getElementById(id);
+const todayStr = (d = new Date()) => d.toLocaleDateString("en-CA");
+const yesterdayStr = () => todayStr(new Date(Date.now() - 864e5));
+let state = { streak:0, best:0, completed:0, lastDate:null };
+let current = null, completedThis = false;
+
+function load(){
+  try{
+    const raw = localStorage.getItem(KEY);
+    if(raw) state = Object.assign(state, JSON.parse(raw));
+  }catch(e){}
+}
+function save(){
+  try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+}
+function liveStreak(){
+  return (state.lastDate === todayStr() || state.lastDate === yesterdayStr()) ? state.streak : 0;
+}
+function renderMetrics(){
+  $("mStreak").textContent = liveStreak();
+  $("mDone").textContent = state.completed;
+  $("mBest").textContent = state.best;
+}
+function pickDrill(){
+  let next;
+  do { next = DRILLS[Math.floor(Math.random()*DRILLS.length)]; }
+  while(DRILLS.length > 1 && next === current);
+  current = next; completedThis = false;
+  $("dTag").textContent = "Daily Drill · " + current.tag;
+  $("dTitle").textContent = current.title;
+  $("dText").textContent = current.text;
+  $("dTasks").innerHTML = "";
+  current.tasks.forEach(t => { const li = document.createElement("li"); li.textContent = t; $("dTasks").appendChild(li); });
+  $("plan").value = ""; $("wc").textContent = "0 words";
+  $("feedback").style.display = "none";
+  resetDoneBtn();
+}
+function resetDoneBtn(){
+  $("doneBtn").disabled = false;
+  $("doneBtn").textContent = "✓ Mark as Completed";
+}
+function highlight(src){
+  const esc = src.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  const re = /(#.*$)|("[^"\n]*"|f"[^"\n]*")|\b(def|if|elif|else|return|for|in|not|any|global|import|range|and|or)\b|\b(\d+\.?\d*)\b|\b(print|len|sum|max|min|repr|add_item|check_password)\b(?=\()/gm;
+  return esc.replace(re,(m,c,s,k,n,f)=> c?`<span class="c">${c}</span>`: s?`<span class="s">${s}</span>`: k?`<span class="k">${k}</span>`: n?`<span class="n">${n}</span>`: `<span class="f">${f}</span>`);
+}
+function makeEl(cls, icon, html){
+  const d = document.createElement("div");
+  d.className = "item " + cls;
+  d.innerHTML = `<span class="ic">${icon}</span><span>${html}</span>`;
+  return d;
+}
+function evaluate(){
+  const plan = $("plan").value.trim();
+  const lower = plan.toLowerCase();
+  const words = plan ? plan.split(/\s+/).length : 0;
+  if(words < 5){
+    alert("Write at least a few sentences of your plan first. Even a rough draft works!");
+    $("plan").focus(); return;
+  }
+  const results = current.checks.map(c => ({...c, hit: c.w.some(w => lower.includes(w))}));
+  const hits = results.filter(r => r.hit).length;
+  let pct = Math.round((hits / results.length) * 85);
+  if(words >= 30) pct += 10;
+  if(/\b(1\.|2\.|first|then|next|finally|step)\b/.test(lower)) pct += 5;
+  pct = Math.min(pct, 100);
+
+  let msg;
+  if(pct >= 85) msg = "Excellent plan! Your steps are clear and in a sensible order. Compare it with the sample solution below and notice how closely the code follows your own words.";
+  else if(pct >= 55) msg = "Good start. The core idea is there, but a few decisions are still missing. Read the checklist below and try adding those steps to your plan.";
+  else msg = "You've begun, but the plan needs more detail. Break the problem into small numbered steps: what do you store, what do you check, what do you repeat?";
+  if(words < 30) msg += " Tip: aim for 30+ words so each decision is spelled out.";
+
+  $("tutorMsg").textContent = msg;
+  $("scoreTxt").textContent = pct + "%";
+  $("bar").style.width = "0";
+  const checks = $("checks"); checks.innerHTML = "";
+  results.forEach(r => checks.appendChild(r.hit
+    ? makeEl("ok","✓",`<b>${r.label}</b>`)
+    : makeEl("miss","!",`<b>Missing:</b> ${r.label}.<br><span style="color:var(--muted)">${r.tip}</span>`)));
+  const edges = $("edges"); edges.innerHTML = "";
+  current.edges.forEach(e => edges.appendChild(makeEl("edge","⚠",`<b>${e[0]}</b><br><span style="color:var(--muted)">${e[1]}</span>`)));
+  $("code").innerHTML = highlight(current.code);
+
+  const fb = $("feedback");
+  fb.style.display = "block";
+  fb.classList.remove("fade"); void fb.offsetWidth; fb.classList.add("fade");
+  setTimeout(() => $("bar").style.width = pct + "%", 60);
+  fb.scrollIntoView({behavior:"smooth", block:"start"});
+}
+function markDone(){
+  if(completedThis) return;
+  if($("plan").value.trim().split(/\s+/).filter(Boolean).length < 5){
+    alert("Write your logic plan before marking this drill as completed.");
+    return;
+  }
+  const today = todayStr();
+  if(state.lastDate !== today){
+    state.streak = (state.lastDate === yesterdayStr()) ? state.streak + 1 : 1;
+    state.lastDate = today;
+  }
+  state.completed += 1;
+  state.best = Math.max(state.best, state.streak);
+  save(); renderMetrics();
+  completedThis = true;
+  $("doneBtn").disabled = true;
+  $("doneBtn").textContent = "✓ Completed, nice work!";
+}
+
+$("evalBtn").onclick = evaluate;
+$("doneBtn").onclick = markDone;
+$("newBtn").onclick = pickDrill;
+$("plan").addEventListener("input", () => {
+  const n = $("plan").value.trim().split(/\s+/).filter(Boolean).length;
+  $("wc").textContent = n + (n === 1 ? " word" : " words");
+});
+$("copyBtn").onclick = async () => {
+  try{ await navigator.clipboard.writeText(current.code); $("copyBtn").textContent = "Copied!"; }
+  catch(e){ $("copyBtn").textContent = "Press Ctrl+C"; }
+  setTimeout(() => $("copyBtn").textContent = "Copy", 1500);
+};
+$("resetBtn").onclick = () => {
+  if(confirm("Reset your streak and drill count? This can't be undone.")){
+    state = { streak:0, best:0, completed:0, lastDate:null };
+    save(); renderMetrics();
+  }
+};
+
+load(); renderMetrics(); pickDrill();
+</script>
+</body>
+</html>
